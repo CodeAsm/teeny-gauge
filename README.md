@@ -28,4 +28,9 @@ sudo ./installpkg.sh reinstall    # Reinstall
 
 ## Install
 
+for example:
+```sh
+./installpkg.sh install /home/codeasm/emulation/linux/teeny-linux/
+```
+
 ## Acknowledgment

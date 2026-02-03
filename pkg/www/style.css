@@ -1,0 +1,60 @@
+:root {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --text: #e6e6e6;
+  --muted: #9aa0a6;
+  --accent: #4cc2ff;
+  --danger: #ff5f56;
+}
+
+* { box-sizing: border-box; font-family: sans-serif; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  padding: 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid #222;
+}
+
+nav a {
+  margin-right: 1rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+main {
+  padding: 1.5rem;
+}
+
+.card {
+  background: var(--panel);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 6px;
+}
+
+button, input, select {
+  background: #0c0f14;
+  color: var(--text);
+  border: 1px solid #333;
+  padding: 0.4rem 0.6rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+pre {
+  background: #0c0f14;
+  padding: 1rem;
+  overflow: auto;
+  border-radius: 4px;
+}
+
+.status-on { color: #4caf50; }
+.status-off { color: var(--danger); }
