@@ -3,6 +3,10 @@
 
 set -e  # Exit on error
 
+# Get script directory and change to it
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 # Configuration
 TL=""  # To be set from teeny-linux vars.sh
 INSTALL_DIR=build
@@ -53,14 +57,18 @@ create_directories() {
     log_info "Creating installation directories..."
     mkdir -p "$TOP/$INSTALL_DIR"
 	mkdir -p "$TOP/$INSTALL_DIR/$WEB_DIR"
+	log_info "Directories created at $TOP/$INSTALL_DIR and $TOP/$INSTALL_DIR/$WEB_DIR"
 }
 
 install_files() {
     log_info "Installing files..."
     
-    # Copy package files
+    # Copy package files (recursive, includes all subfolders)
     if [ -d "pkg" ] && [ "$(ls -A pkg)" ]; then
-        cp -r pkg/* "$TOP"/"$INSTALL_DIR/"
+        cp -rv pkg/* "$TOP"/"$INSTALL_DIR/" || {
+            log_error "Failed to copy package files"
+            exit 1
+        }
     fi
     log_info "Package files installed to $INSTALL_DIR"
     # Copy resources
@@ -69,9 +77,10 @@ install_files() {
     fi
     log_info "Files installed to $INSTALL_DIR and $INSTALL_DIR/$WEB_DIR"
     # Set permissions
-    chmod -R 755 "$TOP"/"$INSTALL_DIR"
-    chmod -R 644 "$TOP"/"$INSTALL_DIR/$WEB_DIR"
-    find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type d -exec chmod 755 {} \;
+    #chmod -R 755 "$TOP"/"$INSTALL_DIR"
+    #chmod -R 644 "$TOP"/"$INSTALL_DIR/$WEB_DIR"
+    #find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type d -exec chmod 755 {} \;
+
 }
 
 

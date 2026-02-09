@@ -33,4 +33,17 @@ for example:
 ./installpkg.sh install /home/codeasm/emulation/linux/teeny-linux/
 ```
 
+## Usage
+
+Default username is ''admin'' and password is ''admin''
+make a server side hash with:
+```sh
+busybox httpd -m admin
+```
+
+for now, run the server with:
+```sh
+httpd -p 8080 -h /www -c /etc/httpd.conf
+```
+
 ## Acknowledgment
