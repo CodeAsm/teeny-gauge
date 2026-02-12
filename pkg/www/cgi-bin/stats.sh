@@ -9,7 +9,7 @@ MEM=$(awk '/MemTotal/ {t=$2} /MemAvailable/ {a=$2} END {printf "%.1f", (t-a)/t*1
 RX=$(cat /sys/class/net/eth0/statistics/rx_bytes 2>/dev/null)
 TX=$(cat /sys/class/net/eth0/statistics/tx_bytes 2>/dev/null)
 
-DISK=$(df / | awk 'NR==2 {print $5}' | tr -d '%')
+DISK=$(df | awk 'NR==2 {print $5}' | tr -d '%')
 
 echo "{"
 echo "\"cpu\": $CPU,"

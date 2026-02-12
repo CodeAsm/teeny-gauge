@@ -1,0 +1,125 @@
+#!/bin/sh
+# Teeny Linux Init with Service Management
+
+# Function to run services from /etc/init.d/
+start_services() {
+    if [ -d /etc/init.d ]; then
+        for service in /etc/init.d/*; do
+            if [ -x "$service" ] && [ -f "$service" ]; then
+                SERVICE_NAME=$(basename "$service")
+                # Check if service is enabled (exists in /etc/rc.d/ or has .enabled marker)
+                if [ -f "/etc/rc.d/$SERVICE_NAME" ] || [ -f "$service.enabled" ]; then
+                    echo "Starting service: $SERVICE_NAME"
+                    "$service" start
+                fi
+            fi
+        done
+    fi
+}
+
+# Function to stop all services
+stop_services() {
+    if [ -d /etc/init.d ]; then
+        for service in /etc/init.d/*; do
+            if [ -x "$service" ] && [ -f "$service" ]; then
+                SERVICE_NAME=$(basename "$service")
+                echo "Stopping service: $SERVICE_NAME"
+                "$service" stop 2>/dev/null
+            fi
+        done
+    fi
+}
+
+# System initialization
+echo "Starting Teeny Linux init..."
+
+# Start syslog
+syslogd 
+
+# Mount essential filesystems
+echo "Mounting filesystems..."
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || mount -t tmpfs tmpfs /dev
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+mount -t proc none /proc
+mount -t sysfs none /sys
+mkdir -p /tmp
+mount -t tmpfs tmpfs /tmp
+mkdir -p /var/run
+mkdir -p /var/log
+
+# Setup mdev for device management
+echo "Setting up device management..."
+/sbin/mdev -s
+
+# Network configuration
+echo "Configuring network..."
+/sbin/ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+IP="$IP"
+GATEWAY="$GATEWAY"
+HOSTNAME="$HOSTNAME"
+if [ -n "$IP" ]; then
+    /sbin/ifconfig eth0 up $IP netmask 255.255.255.0 up
+    if [ -n "$GATEWAY" ]; then
+        /sbin/route add default gw $GATEWAY
+    fi
+else
+    echo "No IP configured, eth0 not started"
+fi
+
+# Set hostname
+if [ -n "$HOSTNAME" ]; then
+    hostname $HOSTNAME
+else
+    hostname teenylinux
+fi
+
+# Start enabled services
+echo "Starting services..."
+start_services
+
+# Run rc.local if it exists
+if [ -f /etc/rc.local ]; then
+    echo "Running /etc/rc.local..."
+    /bin/sh /etc/rc.local
+fi
+
+# Display welcome message
+echo -e '\n========================================='
+echo -e 'Welcome to Teeny Linux'
+echo -e '========================================='
+echo -e 'Boot time: '$(cut -d' ' -f1 /proc/uptime)' seconds'
+echo -e 'Kernel: '$(uname -r)
+echo -e '-----------------------------------------'
+cat /proc/version
+echo -e '-----------------------------------------'
+if [ -n "$IP" ]; then
+    ifconfig eth0 | grep -B1 'inet addr' | grep 'inet'
+fi
+echo -e '-----------------------------------------'
+echo -e 'To shutdown: poweroff -f'
+echo -e 'Or press: Ctrl+a C, then type "quit"'
+echo -e '=========================================\n'
+
+# List running services
+echo "Services status:"
+if [ -d /etc/init.d ]; then
+    for service in /etc/init.d/*; do
+        if [ -x "$service" ] && [ -f "$service" ]; then
+            SERVICE_NAME=$(basename "$service")
+            if [ -f "/etc/rc.d/$SERVICE_NAME" ] || [ -f "$service.enabled" ]; then
+                "$service" status 2>/dev/null
+            fi
+        fi
+    done
+fi
+echo ""
+
+# Trap shutdown signals
+trap 'stop_services; poweroff -f' TERM INT
+
+# Start login shell
+LOGINREQUIRED="$LOGINREQUIRED"
+while [ 1 ]; do
+    /usr/bin/setsid /bin/cttyhack ${LOGINREQUIRED:-/bin/sh}
+done

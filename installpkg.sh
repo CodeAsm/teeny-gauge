@@ -63,23 +63,71 @@ create_directories() {
 install_files() {
     log_info "Installing files..."
     
-    # Copy package files (recursive, includes all subfolders)
+    # Copy package files (recursive, includes all subfolders) except init
     if [ -d "pkg" ] && [ "$(ls -A pkg)" ]; then
-        cp -rv pkg/* "$TOP"/"$INSTALL_DIR/" || {
-            log_error "Failed to copy package files"
-            exit 1
-        }
+        # Copy everything except init first
+        for item in pkg/*; do
+            if [ "$(basename "$item")" != "init" ]; then
+                cp -rv "$item" "$TOP"/"$INSTALL_DIR/" || {
+                    log_error "Failed to copy package files"
+                    exit 1
+                }
+            fi
+        done
     fi
     log_info "Package files installed to $INSTALL_DIR"
+    
+    # Process init file with variable substitution
+    if [ -f "pkg/init" ]; then
+        log_info "Processing init file with system variables..."
+        log_info "IP: ${IP:-not set}, GATEWAY: ${GATEWAY:-not set}, HOSTNAME: ${HOSTNAME:-not set}"
+        
+        # Create init file with substituted variables
+        sed -e "s|\$IP|${IP}|g" \
+            -e "s|\${IP}|${IP}|g" \
+            -e "s|\$GATEWAY|${GATEWAY}|g" \
+            -e "s|\${GATEWAY}|${GATEWAY}|g" \
+            -e "s|\$HOSTNAME|${HOSTNAME}|g" \
+            -e "s|\${HOSTNAME}|${HOSTNAME}|g" \
+            -e "s|\$LOGINREQUIRED|${LOGINREQUIRED}|g" \
+            -e "s|\${LOGINREQUIRED}|${LOGINREQUIRED}|g" \
+            pkg/init > "$TOP"/"$INSTALL_DIR"/init
+        
+        chmod +x "$TOP"/"$INSTALL_DIR"/init
+        log_info "Init file processed and installed"
+    fi
+    
     # Copy resources
     if [ -d "resources" ] && [ "$(ls -A resources)" ]; then
         cp -r resources/* "$TOP"/"$INSTALL_DIR/$WEB_DIR/"
     fi
     log_info "Files installed to $INSTALL_DIR and $INSTALL_DIR/$WEB_DIR"
-    # Set permissions
-    #chmod -R 755 "$TOP"/"$INSTALL_DIR"
-    #chmod -R 644 "$TOP"/"$INSTALL_DIR/$WEB_DIR"
-    #find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type d -exec chmod 755 {} \;
+    
+    # Set execute permissions on init.d scripts
+    if [ -d "$TOP/$INSTALL_DIR/etc/init.d" ]; then
+        chmod +x "$TOP/$INSTALL_DIR/etc/init.d"/* 2>/dev/null || true
+        log_info "Service scripts made executable"
+    fi
+    
+    # Set execute permission on rc.local
+    if [ -f "$TOP/$INSTALL_DIR/etc/rc.local" ]; then
+        chmod +x "$TOP/$INSTALL_DIR/etc/rc.local" 2>/dev/null || true
+    fi
+    
+    # Set execute permissions on CGI scripts
+    if [ -d "$TOP/$INSTALL_DIR/$WEB_DIR/cgi-bin" ]; then
+        chmod +x "$TOP/$INSTALL_DIR/$WEB_DIR/cgi-bin"/* 2>/dev/null || true
+        log_info "CGI scripts made executable"
+    fi
+    
+    # Set basic permissions (non-recursive to avoid issues)
+    chmod 755 "$TOP"/"$INSTALL_DIR" 2>/dev/null || true
+    if [ -d "$TOP/$INSTALL_DIR/$WEB_DIR" ]; then
+        find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type d -exec chmod 755 {} \; 2>/dev/null || true
+        find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type f -name "*.html" -exec chmod 644 {} \; 2>/dev/null || true
+        find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type f -name "*.css" -exec chmod 644 {} \; 2>/dev/null || true
+        find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type f -name "*.js" -exec chmod 644 {} \; 2>/dev/null || true
+    fi
 
 }
 

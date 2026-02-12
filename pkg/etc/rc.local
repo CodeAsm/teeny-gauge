@@ -1,0 +1,18 @@
+#!/bin/sh
+# /etc/rc.local - Local system initialization script
+# This script is executed at the end of each multiuser runlevel
+# Add any custom initialization commands here
+
+# Example: Set additional environment variables
+# export MY_VAR=value
+
+# Example: Start custom services not in init.d
+# /usr/local/bin/my_daemon &
+
+# Print IP address to console
+if [ -n "$(ifconfig eth0 2>/dev/null)" ]; then
+    echo "Network interface eth0:"
+    ifconfig eth0 | grep 'inet addr'
+fi
+
+exit 0

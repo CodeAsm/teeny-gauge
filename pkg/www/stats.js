@@ -15,7 +15,7 @@ function draw(canvas, data, color) {
 }
 
 async function update() {
-  const r = await fetch("/cgi-bin/stats.cgi");
+  const r = await fetch("/cgi-bin/stats.sh");
   const s = await r.json();
 
   history.cpu.push(s.cpu);
