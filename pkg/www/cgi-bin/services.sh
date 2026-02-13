@@ -1,24 +1,34 @@
 #!/bin/sh
-echo "Content-Type: text/html"
-echo ""
-
 CMD=$(echo "$QUERY_STRING" | sed -n 's/.*cmd=\([^&]*\).*/\1/p')
 SVCNAME=$(echo "$QUERY_STRING" | sed -n 's/.*svc=\([^&]*\).*/\1/p')
 
-# Process commands first, then redirect
-if [ -n "$CMD" ] && [ -n "$SVCNAME" ]; then
-  INITD="/etc/init.d/$SVCNAME"
-  if [ -x "$INITD" ]; then
-    case "$CMD" in
-      start)  "$INITD" start >/dev/null 2>&1 ;;
-      stop)   "$INITD" stop >/dev/null 2>&1 ;;
-      restart) "$INITD" restart >/dev/null 2>&1 ;;
-    esac
+# Validate command - only allow known commands
+case "$CMD" in
+  start|stop|restart) ;;
+  *) CMD="" ;;
+esac
+
+# Validate service name - only allow if it exists in /etc/init.d/ and is executable
+if [ -n "$SVCNAME" ]; then
+  if [ ! -x "/etc/init.d/$SVCNAME" ]; then
+    SVCNAME=""
   fi
-  echo "Location: /cgi-bin/services.sh"
+fi
+
+# Process commands only if both service and command are valid
+if [ -n "$CMD" ] && [ -n "$SVCNAME" ]; then
+  "/etc/init.d/$SVCNAME" "$CMD" >/dev/null 2>&1
+  # Render redirect page with JS
+  echo "Content-Type: text/html"
   echo ""
+  echo "<html><head>"
+  echo "<script>window.location.href = '/cgi-bin/services.sh';</script>"
+  echo "</head><body></body></html>"
   exit 0
 fi
+
+echo "Content-Type: text/html"
+echo ""
 
 # Function to check if service is running
 is_running() {
@@ -61,6 +71,7 @@ echo "  <nav>"
 echo "    <a href='/cgi-bin/services.sh'>Services</a>"
 echo "    <a href='/cgi-bin/net.sh'>Network</a>"
 echo "    <a href='/cgi-bin/shell.sh'>Shell</a>"
+echo "    <a href='/packages.html'>Packages</a>"
 echo "    <a href='/stats.html'>Stats</a>"
 echo "  </nav>"
 echo "</header>"

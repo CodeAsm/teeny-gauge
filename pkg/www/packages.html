@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Packages</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <nav>
+    <a href="/cgi-bin/services.sh">Services</a>
+    <a href="/cgi-bin/net.sh">Network</a>
+    <a href="/cgi-bin/shell.sh">Shell</a>
+    <a href="/packages.html">Packages</a>
+    <a href="/stats.html">Stats</a>
+  </nav>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Installed Packages</h2>
+    <div id="packages-container">
+      <p class="muted">Loading packages...</p>
+    </div>
+  </div>
+</main>
+
+<script>
+fetch('/cgi-bin/packages.sh')
+  .then(response => response.json())
+  .then(data => {
+    const container = document.getElementById('packages-container');
+    
+    if (data.error) {
+      container.innerHTML = '<p class="muted">Error: ' + data.error + '</p>';
+      return;
+    }
+    
+    if (!data.packages || data.packages.length === 0) {
+      container.innerHTML = '<p class="muted">No packages found</p>';
+      return;
+    }
+    
+    let html = '<table style="width:100%; border-collapse: collapse;">';
+    html += '<tr style="background:#2d5016;">';
+    html += '<th style="padding:8px; text-align:left; border-bottom:1px solid #ddd;">Package</th>';
+    html += '<th style="padding:8px; text-align:left; border-bottom:1px solid #ddd; color:#fff;">Version</th>';
+    html += '<th style="padding:8px; text-align:left; border-bottom:1px solid #ddd; color:#fff;">Status</th>';
+    html += '</tr>';
+    
+    data.packages.forEach(pkg => {
+      html += '<tr style="border-bottom:1px solid #eee;">';
+      html += '<td style="padding:8px;">' + escapeHtml(pkg.package) + '</td>';
+      html += '<td style="padding:8px;">' + escapeHtml(pkg.version) + '</td>';
+      html += '<td style="padding:8px; font-size:12px;">' + escapeHtml(pkg.status) + '</td>';
+      html += '</tr>';
+    });
+    
+    html += '</table>';
+    container.innerHTML = html;
+  })
+  .catch(error => {
+    document.getElementById('packages-container').innerHTML = 
+      '<p class="muted">Error loading packages: ' + error + '</p>';
+  });
+
+function escapeHtml(text) {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return text.replace(/[&<>"']/g, m => map[m]);
+}
+</script>
+</body>
+</html>
