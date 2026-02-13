@@ -4,12 +4,20 @@ echo ""
 
 IF=eth0
 
-echo "<html><head><style>"
-echo "body { font-family: sans-serif; margin: 20px; }"
-echo "input[type=text] { padding: 5px; margin: 5px 0; }"
-echo "input[type=submit] { padding: 8px 16px; margin-top: 10px; }"
-echo ".inline { display: inline-block; }"
-echo "</style></head><body><h2>Network Configuration</h2>"
+echo "<html><head>"
+echo "<link rel='stylesheet' href='/style.css'>"
+echo "</head><body>"
+echo "<header>"
+echo "  <nav>"
+echo "    <a href='/cgi-bin/services.sh'>Services</a>"
+echo "    <a href='/cgi-bin/net.sh'>Network</a>"
+echo "    <a href='/cgi-bin/shell.sh'>Shell</a>"
+echo "    <a href='/stats.html'>Stats</a>"
+echo "  </nav>"
+echo "</header>"
+echo "<main><div class=\"card\">"
+echo "<h2>Network Configuration</h2>"
+
 
 # Get current network settings
 CURRENT_IP=$(ip addr show $IF | awk '/inet /{print $2}')
@@ -100,5 +108,5 @@ echo "  }"
 echo "  return true;"
 echo "};"
 echo "</script>"
-
+echo "</div></main>"
 echo "</body></html>"

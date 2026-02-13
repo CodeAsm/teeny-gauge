@@ -4,7 +4,19 @@ echo ""
 
 CMD=$(echo "$QUERY_STRING" | sed 's/.*cmd=\([^&]*\).*/\1/')
 
-echo "<html><body><h2>Shell</h2>"
+echo "<html><head>"
+echo "<link rel='stylesheet' href='/style.css'>"
+echo "</head><body>"
+echo "<header>"
+echo "  <nav>"
+echo "    <a href='/cgi-bin/services.sh'>Services</a>"
+echo "    <a href='/cgi-bin/net.sh'>Network</a>"
+echo "    <a href='/cgi-bin/shell.sh'>Shell</a>"
+echo "    <a href='/stats.html'>Stats</a>"
+echo "  </nav>"
+echo "</header>"
+echo "<main><div class=\"card\">"
+echo "<h2>Shell</h2>"
 
 echo "<form>"
 echo "<select name=cmd>"
@@ -23,4 +35,4 @@ case "$CMD" in
   uptime) uptime ;;
 esac
 
-echo "</pre></body></html>"
+echo "</pre></div></main></body></html>"
