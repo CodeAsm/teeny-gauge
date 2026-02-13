@@ -1,0 +1,94 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          dropbear
+# Required-Start:    
+# Required-Stop:     
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Dropbear SSH server
+# Description:       Start the Dropbear SSH server for remote access
+### END INIT INFO
+
+NAME=dropbear
+DESC="Dropbear SSH Server"
+DAEMON=/usr/sbin/dropbear
+PIDFILE=/var/run/dropbear.pid
+SSH_PORT=22
+DROPBEAR_OPTS="-R"
+
+# Check if dropbear is available
+test -x $DAEMON || exit 0
+
+# Create host keys directory if needed
+mkdir -p /etc/dropbear
+
+case "$1" in
+    start)
+        echo -n "Starting $DESC: "
+        if [ -f $PIDFILE ]; then
+            PID=$(cat $PIDFILE)
+            if kill -0 $PID 2>/dev/null; then
+                echo "already running (PID $PID)"
+                exit 0
+            else
+                rm -f $PIDFILE
+            fi
+        fi
+        
+        # Generate host keys if they don't exist
+        if [ ! -f /etc/dropbear/dropbear_rsa_host_key ]; then
+            echo "Generating RSA host key..."
+            dropbearkey -t rsa -f /etc/dropbear/dropbear_rsa_host_key >/dev/null 2>&1
+        fi
+        
+        # Start dropbear
+        $DAEMON $DROPBEAR_OPTS -p $SSH_PORT -P $PIDFILE
+        echo "$NAME (port $SSH_PORT)"
+        ;;
+        
+    stop)
+        echo -n "Stopping $DESC: "
+        if [ -f $PIDFILE ]; then
+            PID=$(cat $PIDFILE)
+            if kill -0 $PID 2>/dev/null; then
+                kill $PID
+                rm -f $PIDFILE
+                echo "$NAME"
+            else
+                echo "not running"
+                rm -f $PIDFILE
+            fi
+        else
+            echo "not running (no pidfile)"
+        fi
+        ;;
+        
+    restart)
+        $0 stop
+        sleep 1
+        $0 start
+        ;;
+        
+    status)
+        if [ -f $PIDFILE ]; then
+            PID=$(cat $PIDFILE)
+            if kill -0 $PID 2>/dev/null; then
+                echo "$DESC is running (PID $PID, port $SSH_PORT)"
+                exit 0
+            else
+                echo "$DESC is not running (stale pidfile)"
+                exit 1
+            fi
+        else
+            echo "$DESC is not running"
+            exit 3
+        fi
+        ;;
+        
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac
+
+exit 0
