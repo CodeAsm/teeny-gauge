@@ -128,7 +128,30 @@ install_files() {
         find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type f -name "*.css" -exec chmod 644 {} \; 2>/dev/null || true
         find "$TOP"/"$INSTALL_DIR/$WEB_DIR" -type f -name "*.js" -exec chmod 644 {} \; 2>/dev/null || true
     fi
+    
+    # Add dpkg status entry for teeny-gauge
+    log_info "Adding teeny-gauge to dpkg status..."
+    mkdir -pv "$TOP/$INSTALL_DIR/var/lib/dpkg"
+    touch "$TOP/$INSTALL_DIR/var/lib/dpkg/status"
+    
+    # Get version from git
+    GAUGE_VERSION="unknown"
+    if [ -d ".git" ]; then
+        GAUGE_VERSION=$(git describe --tags --always 2>/dev/null || git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+    fi
+    
+    # Append teeny-gauge entry to dpkg status
+    cat << EOF >> "$TOP/$INSTALL_DIR/var/lib/dpkg/status"
+Package: teeny-gauge
+Status: install ok installed
+Priority: optional
+Section: web
+Version: $GAUGE_VERSION
 
+EOF
+    log_info "Added teeny-gauge version $GAUGE_VERSION to dpkg status"
+
+	
 }
 
 
